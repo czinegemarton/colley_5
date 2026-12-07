@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Colley – tesztkliens</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--
+    COLLEY TESZTKLIENS
+    Ez egy teljesen külön program: csak HTTP kérésekkel beszél az API-val (app.js → api() függvény).
+    Ugyanígy fog működni a C# asztali alkalmazás és a mobilapp is.
+-->
+
+<header class="fejlec">
+    <span class="logo">Colley <small>tesztkliens</small></span>
+    <span id="api-allapot" class="api-allapot">API: ?</span>
+    <nav id="menu" hidden>
+        <button data-oldal="profil">Profil és egészség</button>
+        <button data-oldal="terv">Edzéstervem</button>
+        <button data-oldal="naptar">Naptár</button>
+        <button data-oldal="ertesitesek">🔔 <span id="jelveny" class="jelveny" hidden>0</span></button>
+        <button id="kilepes">Kijelentkezés</button>
+    </nav>
+</header>
+
+<main>
+    <div id="uzenet" class="uzenet" hidden></div>
+
+    <!-- ========== BELÉPÉS / REGISZTRÁCIÓ ========== -->
+    <section id="oldal-belepes" class="oldal">
+        <div class="ketto">
+            <form id="belepes-urlap" class="kartya">
+                <h2>Belépés</h2>
+                <label>Email <input name="email" type="email" value="teszt@colley.hu" required></label>
+                <label>Jelszó <input name="password" type="password" value="jelszo123" required></label>
+                <button class="gomb">Belépés</button>
+            </form>
+
+            <form id="regisztracio-urlap" class="kartya">
+                <h2>Regisztráció</h2>
+                <label>Név <input name="nev" required></label>
+                <label>Email <input name="email" type="email" required></label>
+                <label>Cél <select name="cel" class="celok"></select></label>
+                <label>Jelszó <input name="password" type="password" required></label>
+                <label>Jelszó újra <input name="password_confirmation" type="password" required></label>
+                <label class="jelolo"><input name="gdpr_hozzajarulas" type="checkbox"> Elfogadom az adatkezelési tájékoztatót</label>
+                <button class="gomb">Regisztráció</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ========== PROFIL ÉS EGÉSZSÉG ========== -->
+    <section id="oldal-profil" class="oldal" hidden>
+        <form id="profil-urlap" class="kartya">
+            <h2>1. Profil</h2>
+            <label>Cél <select name="cel" class="celok"></select></label>
+            <label>Szint <select name="szint" id="szintek"></select></label>
+            <label>Heti edzésszám <select name="heti_edzesszam" id="heti"></select></label>
+            <label class="jelolo"><input name="otthon_edz" type="checkbox"> Otthon edzek</label>
+            <label class="jelolo"><input name="orvosi_engedely" type="checkbox"> Orvosom engedélyezte a sportolást</label>
+            <button class="gomb">Profil mentése</button>
+        </form>
+
+        <form id="szures-urlap" class="kartya">
+            <h2>2. Egészségügyi szűrőkérdések</h2>
+            <div id="kerdesek"></div>
+            <label class="jelolo"><input name="egeszsegugyi_hozzajarulas" type="checkbox"> Hozzájárulok az egészségügyi adataim kezeléséhez</label>
+            <button class="gomb">Válaszok mentése</button>
+        </form>
+
+        <div class="kartya">
+            <h2>3. Fájdalmaim</h2>
+            <div id="panaszaim"></div>
+            <form id="panasz-urlap">
+                <label>Hol fáj? <select name="panasztipus_id" id="panasztipusok"></select></label>
+                <label>Mennyire? (1–10): <b id="fajdalom-ertek">3</b>
+                    <input name="fajdalom_szint" type="range" min="1" max="10" value="3"
+                           oninput="document.getElementById('fajdalom-ertek').textContent = this.value">
+                </label>
+                <button class="gomb">Fájdalom hozzáadása</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ========== EDZÉSTERV + IDŐZÍTŐ ========== -->
+    <section id="oldal-terv" class="oldal" hidden>
+        <div id="kapu" class="kapu"></div>
+
+        <form id="terv-urlap" class="kartya">
+            <h2>Új edzésterv</h2>
+            <p class="tipp">Fókusz izomcsoportok (legfeljebb 3, nem kötelező):</p>
+            <div id="izmok" class="racs"></div>
+            <button class="gomb">Edzésterv készítése</button>
+        </form>
+
+        <div id="terv"></div>
+    </section>
+
+    <!-- ========== NAPTÁR ========== -->
+    <section id="oldal-naptar" class="oldal" hidden>
+        <form id="naptar-urlap" class="kartya">
+            <h2>Edzés beírása</h2>
+            <label>Melyik edzés? <select name="edzesnap_id" id="edzesnapok"></select></label>
+            <label>Mikor? <input name="idopont" type="datetime-local" required></label>
+            <label>Értesítés ennyi perccel előtte <select name="ertesites_perc" id="ertesites-perc"></select></label>
+            <button class="gomb">Beírás</button>
+        </form>
+        <div class="kartya">
+            <h2>Beírt edzéseim</h2>
+            <div id="idopontok"></div>
+        </div>
+    </section>
+
+    <!-- ========== ÉRTESÍTÉSEK ========== -->
+    <section id="oldal-ertesitesek" class="oldal" hidden>
+        <div class="kartya">
+            <h2>Értesítések</h2>
+            <button id="bongeszo-ertesites" class="gomb-kicsi">Felugró értesítések engedélyezése</button>
+            <button id="mind-olvasott" class="gomb-kicsi">Mind olvasott</button>
+            <div id="ertesites-lista"></div>
+        </div>
+    </section>
+
+    <!-- ========== API NAPLÓ: minden kérés és válasz ========== -->
+    <details class="kartya naplo" open>
+        <summary>API napló (az utolsó kérések és válaszok)</summary>
+        <div id="naplo"></div>
+    </details>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
